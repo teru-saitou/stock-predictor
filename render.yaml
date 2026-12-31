@@ -1,0 +1,17 @@
+# Render（https://render.com）で予測 API を無料プランで動かすための設定。
+# Render のダッシュボードで「New → Blueprint」からこのリポジトリを選ぶと読み込まれる。
+services:
+  - type: web
+    name: stock-predictor-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      # 画面（Vercel）の URL。Vercel で公開した後に、ダッシュボードで値を入れる
+      - key: CORS_ORIGINS
+        sync: false

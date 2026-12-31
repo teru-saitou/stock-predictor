@@ -70,3 +70,17 @@ def test_insufficient_data_returns_400():
 def test_invalid_period_returns_422():
     res = _client().get("/api/predict", params={"ticker": "DEMO", "period": "3y"})
     assert res.status_code == 422
+
+
+def test_cors_origins_from_env(monkeypatch):
+    monkeypatch.setenv("CORS_ORIGINS", "https://a.vercel.app/, https://b.example.com")
+    settings = Settings()
+    assert settings.cors_origins == ["https://a.vercel.app", "https://b.example.com"]
+    client = TestClient(create_app(settings, build_predict_stock_use_case(settings)))
+    res = client.get("/api/health", headers={"Origin": "https://a.vercel.app"})
+    assert res.headers["access-control-allow-origin"] == "https://a.vercel.app"
+
+
+def test_cors_origins_default_is_localhost(monkeypatch):
+    monkeypatch.delenv("CORS_ORIGINS", raising=False)
+    assert Settings().cors_origins == ["http://localhost:3000"]
