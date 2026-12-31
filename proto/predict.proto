@@ -28,6 +28,8 @@ message PredictResponse {
 message PricePoint {
   string date = 1;
   double close = 2;
+  // 後から足した項目。新しい番号を使えば、古い画面は読み飛ばすだけで壊れない
+  double open = 3;
 }
 
 message EquityPoint {

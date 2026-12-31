@@ -33,7 +33,9 @@ def encode_predict_response(r: PredictResponse) -> bytes:
         latest_close=r.latest_close,
         next_up_probability=r.next_up_probability,
         metrics=_metrics(r.metrics),
-        prices=[pb.PricePoint(date=p.date.isoformat(), close=p.close) for p in r.prices],
+        prices=[
+            pb.PricePoint(date=p.date.isoformat(), close=p.close, open=p.open) for p in r.prices
+        ],
         equity=[
             pb.EquityPoint(date=e.date.isoformat(), strategy=e.strategy, buy_hold=e.buy_hold)
             for e in r.equity

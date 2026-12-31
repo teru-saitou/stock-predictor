@@ -41,7 +41,7 @@ def _to_json_shape(p: pb.PredictResponse) -> dict:
         "latest_close": p.latest_close,
         "next_up_probability": p.next_up_probability,
         "metrics": metrics,
-        "prices": [{"date": x.date, "close": x.close} for x in p.prices],
+        "prices": [{"date": x.date, "close": x.close, "open": x.open} for x in p.prices],
         "equity": [{"date": x.date, "strategy": x.strategy, "buy_hold": x.buy_hold} for x in p.equity],
     }
 

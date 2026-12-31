@@ -23,7 +23,7 @@ export function decodePrediction(bytes: Uint8Array): PredictResponse {
     latest_close: p.latestClose,
     next_up_probability: p.nextUpProbability,
     metrics: toMetrics(p.metrics),
-    prices: p.prices.map(({ date, close }) => ({ date, close })),
+    prices: p.prices.map(({ date, close, open }) => ({ date, close, open })),
     equity: p.equity.map(({ date, strategy, buyHold }) => ({ date, strategy, buy_hold: buyHold })),
   };
 }
