@@ -1,0 +1,78 @@
+// GET /api/predict のレスポンスの構造。JSON 版は backend の schemas.py（PredictResponse）。
+// 変更したら `./proto/generate.sh` で Python と TypeScript のコードを作り直す。
+//
+// 「= 1」などは値ではなくフィールド番号。バイト列には名前の代わりにこの番号が入る。
+//   - 一度使った番号は変えない・使い回さない（古い相手が別の項目として読んでしまう）
+//   - 項目を消すときは `reserved 3;` のように番号を予約しておく
+//   - 1〜15 は番号と種類が1バイトに収まるので、よく使う項目に割り当てる
+syntax = "proto3";
+
+package stock_predictor;
+
+message PredictResponse {
+  string ticker = 1;
+  // optional を付けると「値がない」と「空文字」を区別できる（JSON の null に相当）
+  optional string name = 2;
+  // 日付は "2026-12-30" 形式。整数にすれば小さくなるが、中身を見たときの分かりやすさを優先した
+  string latest_date = 3;
+  // double は値の大きさに関係なく常に 8 バイト
+  double latest_close = 4;
+  double next_up_probability = 5;
+  // message は入れ子にできる
+  Metrics metrics = 6;
+  // repeated は配列。message の配列は、要素ごとに番号と長さが付く
+  repeated PricePoint prices = 7;
+  repeated EquityPoint equity = 8;
+}
+
+message PricePoint {
+  string date = 1;
+  double close = 2;
+}
+
+message EquityPoint {
+  string date = 1;
+  double strategy = 2;
+  double buy_hold = 3;
+}
+
+// JSON では [開始日, 終了日] の配列。protobuf には組（tuple）がないので message にする
+message DateRange {
+  string start = 1;
+  string end = 2;
+}
+
+// enum は名前ではなく番号で送られる。proto3 では 0 が必須で、「未設定」の意味にするのが慣例
+enum Validation {
+  VALIDATION_UNSPECIFIED = 0;
+  VALIDATION_WALK_FORWARD = 1;
+  VALIDATION_HOLDOUT = 2;
+}
+
+enum FeatureSet {
+  FEATURE_SET_UNSPECIFIED = 0;
+  FEATURE_SET_BASIC = 1;
+  FEATURE_SET_EXTENDED = 2;
+}
+
+message Metrics {
+  DateRange train_period = 1;
+  DateRange test_period = 2;
+  // int32 は可変長（varint）。小さい数ほど短く、127 以下なら 1 バイト
+  int32 test_days = 3;
+  double accuracy = 4;
+  double baseline_accuracy = 5;
+  double strategy_return = 6;
+  double buy_hold_return = 7;
+  double strategy_max_drawdown = 8;
+  double buy_hold_max_drawdown = 9;
+  int32 trades = 10;
+  double cost_per_trade = 11;
+  Validation validation = 12;
+  optional int32 retrain_every = 13;
+  int32 folds = 14;
+  FeatureSet feature_set = 15;
+  // ここから番号が 16 以上なので、番号と種類に 2 バイト使う
+  int32 feature_count = 16;
+  optional string benchmark = 17;
+}

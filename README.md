@@ -66,18 +66,27 @@ backend/
     presentation/api/           ── 外側：HTTP の入口
       routes/                     GET /api/predict, /api/health
       schemas.py                  レスポンス型（Pydantic）
+      protobuf.py                 レスポンス型 → protobuf の変換
+      generated/                  proto/predict.proto から自動生成したコード（手で編集しない）
       dependencies.py             ルーターへのユースケースの受け渡し
       errors.py                   例外 → HTTP ステータスの変換
     config.py                   設定値
     container.py                組み立て（どのポートにどの実装を差し込むか）
     main.py                     エントリポイント
   tests/                        層ごとのテスト（domain / application / infrastructure / presentation）
+  tools/inspect_protobuf.py     protobuf のバイト列を分解して表示する学習用ツール
   .importlinter                 依存ルールの定義
+
+proto/
+  predict.proto                 レスポンスの構造の定義（protobuf）
+  generate.sh                   Python と TypeScript のコードを生成する
 
 frontend/
   app/page.tsx                  ページ（状態管理と部品の配置だけ）
   components/                   SearchForm, TickerGuide, PredictionSummary, PriceChart, BacktestResult, Stat
   lib/api.ts                    API クライアント
+  lib/protobuf.ts               protobuf → 画面用の型の変換
+  lib/generated/                proto/predict.proto から自動生成したコード（手で編集しない）
   lib/format.ts                 表示用フォーマット
   types/predict.ts              レスポンス型（backend の schemas.py と対応）
 ```
@@ -104,6 +113,28 @@ pip install -r requirements-dev.txt
 pytest          # テスト
 lint-imports    # 依存ルールのチェック（違反があると BROKEN と表示）
 ```
+
+## protobuf の仕組みを見る
+画面と `/api/predict` の通信には、学習目的で protobuf を使っています。`Accept: application/x-protobuf` を付けたときだけ protobuf になり、それ以外（ブラウザで直接開く、curl など）は JSON のままです。エラーは常に JSON です。
+
+API を起動した状態で次を実行すると、届いたバイト列を分解して表示します。
+
+```bash
+cd backend
+python -m tools.inspect_protobuf          # DEMO 銘柄（銘柄コードも指定できる）
+```
+
+```
+■ ticker（string）  6 バイト
+  0a          → 番号 1、種類 2
+  04          → 長さ 4 バイト
+  44 45 4d 4f → "DEMO"
+```
+
+項目を増やすときの手順:
+1. `proto/predict.proto` に、**新しい番号**で項目を足す（既存の番号は変えない・使い回さない）
+2. `./proto/generate.sh` でコードを作り直す（`requirements-dev.txt` と `npm install` が必要）
+3. `schemas.py` / `protobuf.py`（API 側）と `types/predict.ts` / `lib/protobuf.ts`（画面側）に項目を足す
 
 ## よくある拡張と触る場所
 | やりたいこと | 触るファイル |
